@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plataforma de Estudio - Sistemas de Información</title>
+    <!-- Tailwind CSS para estilos rápidos y responsivos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+        }
+        .option-label {
+            transition: all 0.2s;
+        }
+        .option-radio:checked + .option-label {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+            color: #1e40af;
+            font-weight: 600;
+        }
+        .btn-validate {
+            transition: transform 0.1s;
+        }
+        .btn-validate:active {
+            transform: scale(0.98);
+        }
+        /* Animación suave al cambiar de página */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .feedback-box {
+            display: none;
+        }
+        .feedback-box.show {
+            display: block;
+            animation: slideDown 0.3s ease-out;
+        }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-800 text-white p-4 shadow-md sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold"><i class="fas fa-server mr-2"></i>Test ERP/CRM</h1>
+            <div id="page-indicator" class="text-sm bg-blue-900 px-3 py-1 rounded-full border border-blue-700">
+                Página 1
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-4">
+        <div class="max-w-4xl mx-auto">
+            
+            <!-- Contenedor de Preguntas -->
+            <div id="quiz-container" class="space-y-6">
+                <!-- Las preguntas se generarán aquí con JS -->
+            </div>
+            
+            <!-- Mensaje de error si no selecciona respuesta -->
+            <div id="selection-error" class="hidden fixed top-20 right-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded shadow-lg z-50 animate-bounce">
+                <i class="fas fa-exclamation-triangle mr-2"></i> Por favor, selecciona una opción antes de validar.
+            </div>
+
+            <!-- Navegación -->
+            <div class="flex justify-between items-center mt-8 p-4 bg-white rounded-lg shadow sticky bottom-4 z-10 border-t border-gray-200">
+                <button id="btn-prev" onclick="changePage(-1)" class="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed font-medium">
+                    <i class="fas fa-chevron-left mr-1"></i> Anterior
+                </button>
+                
+                <button id="btn-next" onclick="changePage(1)" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-medium">
+                    Siguiente <i class="fas fa-chevron-right ml-1"></i>
+                </button>
+
+                <button id="btn-finish" onclick="finishTest()" class="hidden px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700 font-bold shadow-lg transform hover:-translate-y-0.5 transition-all">
+                    Finalizar Test <i class="fas fa-check-circle ml-2"></i>
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal de Resultados -->
+    <div id="result-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full text-center m-4 animate-bounce-in">
+            <div id="result-icon" class="text-6xl mb-4"></div>
+            <h2 id="result-title" class="text-2xl font-bold mb-2"></h2>
+            <p class="text-gray-600 mb-6" id="result-message"></p>
+            
+            <div class="bg-gray-100 rounded p-4 mb-6">
+                <p class="text-lg">Tu Puntuación:</p>
+                <p class="text-4xl font-bold text-blue-600" id="result-score">0%</p>
+                <p class="text-sm text-gray-500 mt-1"><span id="correct-count">0</span> de <span id="total-count">0</span> correctas</p>
+            </div>
+
+            <button onclick="resetTest()" class="w-full py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-bold shadow transition-colors">
+                <i class="fas fa-redo mr-2"></i> Nuevo Test
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN DE DATOS ---
+        const questions = [
+            // --- PÁGINA 1 (1-10) ---
+            { 
+                id: 1, 
+                question: "La empresa del sector público tiene como principal objetivo obtener Beneficios. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 2, 
+                question: "El sistema de automatización de oficinas está formado por aplicaciones destinadas a ayudar al trabajo diario del administrativo de una empresa u organización. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 3, 
+                question: "Un sistema de planificación de recursos consiste en una aplicación informática capaz de solucionar un conjunto de problemas que exigen un gran conocimiento sobre un determinado tema. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 4, 
+                question: "El entorno próximo a una empresa está compuesto por factores como:", 
+                options: ["Entidades financieras", "Proveedores", "Organismos oficiales", "Todas las anteriores"], 
+                correct: 3 
+            },
+            { 
+                id: 5, 
+                question: "Los sistemas de planificación de recursos empresariales son sistemas de gestión de información que integran y automatizan muchas de las prácticas de negocio asociadas con los aspectos operativos o productivos de una empresa. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 6, 
+                question: "Debido a que los sistemas ERP son demasiado rígidos, estos no se pueden adaptar a los procesos de negocio de una empresa. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 7, 
+                question: "Los antecedentes de los ERP se remontan a la Primera Guerra Mundial. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 8, 
+                question: "Así, a principios de los años 90 MRP-II evolucionó y dio lugar a ERP. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 9, 
+                question: "Indica cuál de estas empresas no integra entre sus servicios el ERP:", 
+                options: ["Microsoft", "Oracle", "SAP", "Ninguna de las anteriores es correcta (Todas integran ERP)"], 
+                correct: 3 
+            },
+            { 
+                id: 10, 
+                question: "La plataforma Linux, debido a su complejidad, no es capaz de soportar ningún sistema ERP. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+
+            // --- PÁGINA 2 (11-20) ---
+            { 
+                id: 11, 
+                question: "Indica cuál de los siguientes productos ERP no son de software libre:", 
+                options: ["OpenBravo", "Odoo", "Openxpertya", "Ninguna de las anteriores es correcta (Todas son software libre)"], 
+                correct: 3 
+            },
+            { 
+                id: 12, 
+                question: "El SaaS consiste en proporcionar a los clientes el acceso al software adquirido a través de la red. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 13, 
+                question: "La característica de integración de un ERP consiste en coordinar todos los procesos de la empresa, de tal forma que las considera como una serie de áreas que se relacionan entre sí. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 14, 
+                question: "En un sistema ERP los datos se ingresan una sola vez, formando una base de datos centralizada y facilitando el flujo de información entre los diferentes módulos. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 15, 
+                question: "Entre las ventajas del uso de un sistema ERP están:", 
+                options: ["Dificulta el acceso a la información", "Dificulta la configuración de los sistemas", "Disminuye la productividad", "Aumenta la eficiencia operativa y mejora las relaciones"], 
+                correct: 3 
+            },
+            { 
+                id: 16, 
+                question: "Apenas se requieren recursos para la adquisición e implantación de un sistema ERP. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 17, 
+                question: "Los sistemas de información globales hacia clientes o CRM están enfocados a mantener, crear, y potenciar las relaciones con los clientes de una empresa, apoyando así a las políticas de marketing de una empresa. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 18, 
+                question: "Los centros de atención telefónica (call centres) son unos de los típicos CRM actuales. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 19, 
+                question: "El CRM fomenta las relaciones a largo plazo con sus clientes y facilita la toma de decisiones referentes a inversiones en la empresa. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 20, 
+                question: "Entre las ventajas del uso de un sistema CRM están:", 
+                options: ["Disminuir la cuota de gasto de los clientes", "Disminuir las tasas de retención de clientes", "Mejorar la información del cliente e incrementar ventas", "Perder información"], 
+                correct: 2 
+            },
+
+            // --- PÁGINA 3 (21-30) ---
+            { 
+                id: 21, 
+                question: "La implantación de un CRM apenas constituye un esfuerzo económico para la empresa. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 22, 
+                question: "En toda implantación ERP en primer lugar es necesario un análisis previo y en segundo lugar un proyecto propio de implantación. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 23, 
+                question: "La arquitectura cliente-servidor consiste en que los clientes solicitan servicios al servidor cuando no pueden realizarlos por sí mismos. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 24, 
+                question: "El modelo relacional es el menos utilizado en los sistemas gestores de bases de datos aplicados al ERP. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 25, 
+                question: "Desde una perspectiva funcional los sistemas ERP están diseñados de forma modular y cada organización o empresa determina qué módulos implantará. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 26, 
+                question: "La extensión referente a un ERP consistente en gestión del Capital Humano controla eficientemente las operaciones de la cadena de suministro. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 27, 
+                question: "El sistema operativo donde se instale el ERP debe ser una cuestión estratégica de la empresa, y depender del equipamiento elegido y del ya instalado. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 28, 
+                question: "La implementación de un sistema ERP no debe condicionar la elección de un nuevo sistema operativo para la compañía, ya que siempre es preferible un ambiente seguro y probado por la corporación. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 29, 
+                question: "En la actualidad los fabricantes más importantes en el mercado de base de datos apenas tienen la compatibilidad garantizada con todos los sistemas ERP. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 30, 
+                question: "Las instalaciones de ERP suelen estar muy automatizadas pero en todas siempre nos van a solicitar la ubicación de la base de datos, un usuario y contraseña para el administrador y un puerto para las comunicaciones. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+
+            // --- PÁGINA 4 (31-40) ---
+            { 
+                id: 31, 
+                question: "En entornos de producción sólo se realiza la instalación personalizada para tener la última versión del sistema ERP/CRM. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 32, 
+                question: "Entre las funcionalidades ofrecidas por el módulo de CRM se encuentran las siguientes:", 
+                options: ["Gestión de producción o rendimiento", "Solo Segmentación", "Solo Gestión de llamadas", "Segmentación, Gestión de llamadas y Productividad"], 
+                correct: 3 
+            },
+            { 
+                id: 33, 
+                question: "La instalación mediante máquina virtual se considera apta para entornos de producción. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 34, 
+                question: "El archivo de configuración de la base de datos en Odoo se llama pg_hba.conf y uno de sus parámetros es log_file, para guardar los mensajes de la base de datos. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 35, 
+                question: "Indica cuál de las siguientes tareas no forma parte del proceso de instalación e implantación de un sistema ERP/CRM:", 
+                options: ["Configuración del sistema", "Corrección del software", "Migración de datos", "Formación de usuarios"], 
+                correct: 1 
+            },
+            { 
+                id: 36, 
+                question: "El módulo de Almacén gestiona los Pedidos de Venta y revisa el estado de los pedidos en todo momento. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 37, 
+                question: "Los sistemas de planificación de recursos empresariales se venden únicamente bajo licencia privativa, y un contrato de mantenimiento para las mejoras del software. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 38, 
+                question: "La licencia de software es un acuerdo entre los propietarios de software para fijar los términos privativos de la misma. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 39, 
+                question: "No existe una garantía en el software libre con respecto a la corrección de errores, sino que hay que esperar a que la comunidad de desarrolladores los subsane. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 40, 
+                question: "Señala cuáles son características importantes del módulo base de un ERP:", 
+                options: ["Independencia", "Solo Parametrización", "Solo Niveles de seguridad", "Parametrización, Niveles de seguridad e Interconexión"], 
+                correct: 3 
+            },
+
+            // --- PÁGINA 5 (41-50) ---
+            { 
+                id: 41, 
+                question: "El módulo de Contabilidad automatiza todas las operaciones contables de la compañía, centralizándolas para su consulta, publicación o control. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 42, 
+                question: "El objetivo de los sistemas de planificación empresarial es obtener una gestión integrada y flexible. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 43, 
+                question: "Las actualizaciones en un ERP normalmente se deben a mejoras en el software o cambios de versión. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 44, 
+                question: "El Software como Servicio (SaaS) permite hacer demostraciones on-line del producto sin necesidad de instalar el software. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 45, 
+                question: "Indica cuáles de las siguientes tareas forman parte del proceso de instalación e implantación de un sistema ERP/CRM:", 
+                options: ["Solo Corrección del software", "Solo Migración de datos", "Formación de usuarios, Migración de datos y Configuración del sistema", "Ninguna de las anteriores"], 
+                correct: 2 
+            },
+            { 
+                id: 46, 
+                question: "En Ubuntu, los scripts de reinicio del servidor se encuentran en el directorio:", 
+                options: ["/etc/init.d", "/etc/bin", "/bin", "/home/user"], 
+                correct: 0 
+            },
+            { 
+                id: 47, 
+                question: "Debido a que el entorno web es demasiado inestable, los sistemas de acceso de los ERPs se basan únicamente en aplicaciones de escritorio. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 48, 
+                question: "El módulo de Contabilidad automatiza todas las operaciones de facturación de la compañía, centralizándolas para su consulta, publicación o control. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 49, 
+                question: "Señala cuáles son parámetros del servidor de OpenERP:", 
+                options: ["Solo server.socket.port", "Solo docu_file", "db_name y log_file", "Ninguna de las anteriores"], 
+                correct: 2 
+            },
+            { 
+                id: 50, 
+                question: "Existen ERPs sin el módulo de CRM, al igual que existen aplicaciones que exclusivamente se dedican a gestionar las relaciones con los clientes. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+
+            // --- PÁGINA 6 (51-57) ---
+            { 
+                id: 51, 
+                question: "Entre los diversos tipos de licencia se encuentran:", 
+                options: ["Solo GNU (Acrónimo de GNU no es Unix)", "Solo BSD", "Todas son ciertas", "BSD (Berkeley Software Distribution) y MPL (Mozilla Public License)"], 
+                correct: 3 
+            },
+            { 
+                id: 52, 
+                question: "Las herramientas de programación nos permiten, entre otras cosas, la programación de nuevos módulos y su integración en el sistema. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 53, 
+                question: "Señala cuáles son formas de ejecutar el cliente VNC en un equipo:", 
+                options: ["Solo vncviewer localhost", "Solo Add New Client", "vncviewer IP_Servidor, vncviewer localhost y vncviewer --listen", "Ninguna de las anteriores"], 
+                correct: 2 
+            },
+            { 
+                id: 54, 
+                question: "El soporte mediante VNC inverso consiste en que el servidor se mantiene a la escucha y el cliente lanza la petición de conexión. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 55, 
+                question: "El soporte mediante VNC inverso consiste en que el cliente se mantiene a la escucha y el servidor lanza la petición de conexión. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 56, 
+                question: "En instalaciones Cliente/Servidor, donde servidor y cliente no son el mismo equipo, indicaremos la dirección localhost para acceder a la aplicación. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 57, 
+                question: "Entre las funcionalidades del módulo base se encuentran las siguientes:", 
+                options: ["Solo CRM", "Configuración de la aplicación y Administración de módulos", "Solo Gestión de personal", "Ninguna de las anteriores"], 
+                correct: 1 
+            },
+
+            // --- PÁGINA 7 (58-67) ---
+            { 
+                id: 58, 
+                question: "Para ejecutar un procedimiento almacenado se utiliza la orden SELECT. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 59, 
+                question: "El archivo /usr/lib/sysstat/sa1 es un script que recoge datos del sistema y los guarda en el fichero saXX donde XX indica el dia del mes en el que nos encontramos. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 60, 
+                question: "El módulo base_report_creator se utiliza para conectarse con aplicaciones ofimáticas. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 61, 
+                question: "Para crear un procedimiento almacenado se utiliza la orden SELECT. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 62, 
+                question: "La definición de las vistas para un objeto lo hacemos con el atributo mode. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 63, 
+                question: "Cuál de los siguientes no es un objeto de Odoo:", 
+                options: ["account.invoice", "res.empresa", "res.partner.address", "res.partner"], 
+                correct: 1 
+            },
+            { 
+                id: 64, 
+                question: "En Ubuntu, los mensajes del servidor se encuentran en:", 
+                options: ["/bin", "/etc/bin", "/home/user", "/var/log"], 
+                correct: 3 
+            },
+            { 
+                id: 65, 
+                question: "El texto ir.actions.acc_window se refiere a un tipo de acción utilizado para abrir vistas en una nueva ventana. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 66, 
+                question: "El término \"vista\" en la aplicación se refiere a una interface de visutalización de datos. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 67, 
+                question: "Para exportar datos se utilizan archivos CSV. que deben abrirse con una aplicación especial que lee ese formato. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+
+            // --- PÁGINA 8 (68-77) ---
+            { 
+                id: 68, 
+                question: "Para consultar de manera gráfica las trazas del sistema podemos usar la herramienta Isag. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 69, 
+                question: "Para crear un procedimiento almacenado se utiliza la orden CREATE OR REPLACE. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 70, 
+                question: "Para crear una consulta de acceso a datos debemos seleccionar las tablas, establecer la relación entre ellas y los criterios de selección de los datos. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 71, 
+                question: "Los procedimientos almacenados tienen un lenguaje propio y único. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 72, 
+                question: "La base de datos de un sistema ERP está formada únicamente por dos objetos: las tablas y de las vistas de la aplicación. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 73, 
+                question: "En la definición de una vista con la etiqueta field nos referimos a un formulario. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 74, 
+                question: "El texto ir.actions.acc_window se refiere a un tipo de acción utilizado para imprimir informes. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 75, 
+                question: "Los únicos pasos para crear una consulta de acceso a datos son seleccionar las tablas, establecer la relación entre las mismas y ejecutar la consulta. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 76, 
+                question: "Si exportamos desde la vista árbol obtendremos mayor información a exportar. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 77, 
+                question: "En la definición de una vista con la etiqueta form nos referimos a un formulario. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+
+            // --- PÁGINA 9 (78-87) ---
+            { 
+                id: 78, 
+                question: "La orden sar es una herramienta gráfica para obtener información del sistema. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 79, 
+                question: "La extracción de datos se realiza siempre en tiempo real para que no haya diferencia entre los datos extraídos y los datos de la aplicación. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 80, 
+                question: "La búsqueda de la información se realiza en las vistas de tipo formulario. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 81, 
+                question: "Las consultas de acceso a datos siempre realizan modificaciones sobre los datos. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 82, 
+                question: "El término 'vista' en la aplicación se refiere a una representación virtual de una tabla. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 83, 
+                question: "Para crear y ejecutar procedimientos almacenados utilizamos el botón 'Ejecutar consultas SQL arbitrarias'. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+            { 
+                id: 84, 
+                question: "Para describir las vistas en Odoo se utiliza:", 
+                options: ["Un lenguaje de consulta de datos como SQL", "Un lenguaje de descripción de datos como XML", "Ninguna es cierta", "Un lenguaje de consulta de datos como XML"], 
+                correct: 1 
+            },
+            { 
+                id: 85, 
+                question: "La modificación de datos únicamente se puede realizar a través de los formularios de la aplicación. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 86, 
+                question: "La orden sar 1 3 la utilizamos para obtener información del uso del procesador cada 3 segundos. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 1 
+            },
+            { 
+                id: 87, 
+                question: "El término 'vista' en la base de datos se refiere a una representación virtual de una tabla. ¿Verdadero o falso?", 
+                options: ["Verdadero", "Falso"], 
+                correct: 0 
+            },
+        ];
+
+        // --- ESTADO DE LA APLICACIÓN ---
+        const ITEMS_PER_PAGE = 10;
+        let currentPage = 1;
+        let userAnswers = {}; // Guarda { questionId: selectedOptionIndex }
+        let validatedState = {}; // Guarda { questionId: boolean (true si ya se validó) }
+
+        // --- FUNCIONES ---
+
+        function init() {
+            renderPage();
+        }
+
+        function renderPage() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+            
+            const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIdx = startIdx + ITEMS_PER_PAGE;
+            const pageQuestions = questions.slice(startIdx, endIdx);
+
+            pageQuestions.forEach((q, index) => {
+                const globalIndex = startIdx + index;
+                const isAnswered = userAnswers[q.id] !== undefined;
+                const isValidated = validatedState[q.id] === true;
+
+                // Crear estructura de la pregunta
+                const qCard = document.createElement('div');
+                qCard.className = 'bg-white p-6 rounded-lg shadow fade-in border-l-4 border-blue-600';
+                
+                let optionsHtml = '';
+                q.options.forEach((opt, idx) => {
+                    const isChecked = userAnswers[q.id] === idx ? 'checked' : '';
+                    const disabled = isValidated ? 'disabled' : '';
+                    
+                    optionsHtml += `
+                        <label class="flex items-center p-3 border rounded-lg cursor-pointer mb-2 option-label hover:bg-gray-50">
+                            <input type="radio" name="q-${q.id}" value="${idx}" 
+                                class="option-radio w-4 h-4 text-blue-600 focus:ring-blue-500" 
+                                onclick="selectAnswer(${q.id}, ${idx})" 
+                                ${isChecked} ${disabled}>
+                            <span class="ml-3 text-gray-700">${opt}</span>
+                        </label>
+                    `;
+                });
+
+                // Botón de validación y área de feedback
+                let feedbackHtml = '';
+                let validateBtnDisplay = isValidated ? 'hidden' : 'inline-block';
+                
+                // Si ya está validada, reconstruir el feedback visualmente
+                let feedbackClass = 'feedback-box';
+                let feedbackContent = '';
+                
+                if (isValidated) {
+                    const selected = userAnswers[q.id];
+                    const correct = q.correct;
+                    const isCorrect = selected === correct;
+                    
+                    feedbackClass += ' show'; // Mostrar directamente
+                    
+                    if(isCorrect) {
+                        feedbackContent = `
+                            <div class="mt-4 p-3 bg-green-100 text-green-800 rounded border border-green-200 flex items-center">
+                                <i class="fas fa-check-circle text-xl mr-3"></i>
+                                <div>
+                                    <span class="font-bold">¡Correcto!</span> Muy bien.
+                                </div>
+                            </div>`;
+                    } else {
+                        feedbackContent = `
+                            <div class="mt-4 p-3 bg-red-100 text-red-800 rounded border border-red-200 flex items-center">
+                                <i class="fas fa-times-circle text-xl mr-3"></i>
+                                <div>
+                                    <span class="font-bold">Incorrecto.</span><br>
+                                    La respuesta correcta es: <span class="font-bold underline">${q.options[correct]}</span>
+                                </div>
+                            </div>`;
+                    }
+                }
+
+                qCard.innerHTML = `
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-lg font-bold text-gray-800"><span class="text-blue-600 mr-2">#${q.id}</span> ${q.question}</h3>
+                    </div>
+                    <div class="space-y-2">
+                        ${optionsHtml}
+                    </div>
+                    <div class="mt-4">
+                        <button id="btn-validate-${q.id}" onclick="validateQuestion(${q.id})" class="btn-validate bg-indigo-600 text-white px-4 py-2 rounded shadow hover:bg-indigo-700 text-sm font-medium ${validateBtnDisplay}">
+                            <i class="fas fa-check mr-1"></i> Validar Respuesta
+                        </button>
+                    </div>
+                    <div id="feedback-${q.id}" class="${feedbackClass}">
+                        ${feedbackContent}
+                    </div>
+                `;
+                container.appendChild(qCard);
+            });
+
+            updateNavigation();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectAnswer(qId, optionIdx) {
+            // Solo permitir seleccionar si no está validada
+            if (!validatedState[qId]) {
+                userAnswers[qId] = optionIdx;
+            }
+        }
+
+        function validateQuestion(qId) {
+            // Verificar si el usuario ha seleccionado algo
+            if (userAnswers[qId] === undefined) {
+                // Mostrar alerta personalizada en lugar de alert() nativo
+                const errorDiv = document.getElementById('selection-error');
+                errorDiv.classList.remove('hidden');
+                setTimeout(() => {
+                    errorDiv.classList.add('hidden');
+                }, 3000);
+                return;
+            }
+
+            const qData = questions.find(q => q.id === qId);
+            const selected = userAnswers[qId];
+            const correct = qData.correct;
+            const isCorrect = selected === correct;
+
+            // Marcar como validado para bloquear inputs
+            validatedState[qId] = true;
+
+            // Deshabilitar inputs visualmente
+            const inputs = document.getElementsByName(`q-${qId}`);
+            inputs.forEach(input => input.disabled = true);
+
+            // Ocultar botón validar
+            document.getElementById(`btn-validate-${qId}`).style.display = 'none';
+
+            // Mostrar Feedback
+            const feedbackEl = document.getElementById(`feedback-${qId}`);
+            if (isCorrect) {
+                feedbackEl.innerHTML = `
+                    <div class="mt-4 p-3 bg-green-100 text-green-800 rounded border border-green-200 flex items-center">
+                        <i class="fas fa-check-circle text-xl mr-3"></i>
+                        <div>
+                            <span class="font-bold">¡Correcto!</span>
+                        </div>
+                    </div>`;
+            } else {
+                feedbackEl.innerHTML = `
+                    <div class="mt-4 p-3 bg-red-100 text-red-800 rounded border border-red-200 flex items-center">
+                        <i class="fas fa-times-circle text-xl mr-3"></i>
+                        <div>
+                            <span class="font-bold">Incorrecto.</span><br>
+                            La respuesta correcta es: <span class="font-bold underline">${qData.options[correct]}</span>
+                        </div>
+                    </div>`;
+            }
+            feedbackEl.classList.add('show');
+        }
+
+        function changePage(direction) {
+            const totalPages = Math.ceil(questions.length / ITEMS_PER_PAGE);
+            const newPage = currentPage + direction;
+
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderPage();
+            }
+        }
+
+        function updateNavigation() {
+            const totalPages = Math.ceil(questions.length / ITEMS_PER_PAGE);
+            
+            // Actualizar indicador
+            document.getElementById('page-indicator').innerText = `Página ${currentPage} de ${totalPages}`;
+
+            // Botón Anterior
+            document.getElementById('btn-prev').disabled = currentPage === 1;
+
+            // Botón Siguiente (Ocultar si es la última página)
+            const btnNext = document.getElementById('btn-next');
+            const btnFinish = document.getElementById('btn-finish');
+
+            if (currentPage === totalPages) {
+                btnNext.style.display = 'none';
+                btnFinish.style.display = 'inline-flex'; // Mostrar flex para alinear icono
+            } else {
+                btnNext.style.display = 'inline-flex';
+                btnFinish.style.display = 'none';
+            }
+        }
+
+        function finishTest() {
+            // Verificar si contestó todo (opcional, aquí calculamos sobre lo contestado o sobre total)
+            let correctCount = 0;
+            
+            questions.forEach(q => {
+                if (userAnswers[q.id] === q.correct) {
+                    correctCount++;
+                }
+            });
+
+            const total = questions.length;
+            const percentage = Math.round((correctCount / total) * 100);
+            const passed = percentage >= 50; // Ajustado a 50% para aprobar (o 60 si prefieres exigencia)
+
+            // Llenar modal
+            const modal = document.getElementById('result-modal');
+            const icon = document.getElementById('result-icon');
+            const title = document.getElementById('result-title');
+            const msg = document.getElementById('result-message');
+            const score = document.getElementById('result-score');
+            
+            document.getElementById('correct-count').innerText = correctCount;
+            document.getElementById('total-count').innerText = total;
+            score.innerText = percentage + '%';
+
+            if (passed) {
+                icon.innerHTML = '<i class="fas fa-trophy text-yellow-400"></i>';
+                title.innerText = "¡Aprobado!";
+                title.className = "text-3xl font-bold mb-2 text-green-600";
+                msg.innerText = "¡Bien hecho! Dominas los conceptos de ERP y CRM.";
+            } else {
+                icon.innerHTML = '<i class="fas fa-book-open text-gray-400"></i>';
+                title.innerText = "Sigue Repasando";
+                title.className = "text-3xl font-bold mb-2 text-red-600";
+                msg.innerText = "Revisa los conceptos de los módulos y las características de software libre.";
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function resetTest() {
+            currentPage = 1;
+            userAnswers = {};
+            validatedState = {};
+            document.getElementById('result-modal').classList.add('hidden');
+            renderPage();
+        }
+
+        // Iniciar
+        init();
+
+    </script>
+</body>
+</html>
